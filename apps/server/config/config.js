@@ -1,0 +1,26 @@
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import dotenv from "dotenv";
+
+const moduleDirec = dirname(fileURLToPath(import.meta.url));
+
+dotenv.config({ path: join(moduleDirec, "..", "config.env") });
+
+const requiredInRuntime = ["MONGO_URI", "JWT_SECRET"];
+
+const ensureRuntimeConfig = () => {
+  const missing = requiredInRuntime.filter((key) => !process.env[key]);
+
+  if (missing.length > 0) {
+    throw new Error(`Missing required runtime variables ${missing.join(",")}`);
+  }
+};
+
+export default {
+  env: process.env.NODE_ENV || "development",
+  port: process.env.PORT || 3000,
+  mongoUri: process.env.MONGO_URI,
+  jwtSecret: process.env.JWT_SECRET,
+  dbPass: process.env.db_password,
+  ensureRuntimeConfig,
+};

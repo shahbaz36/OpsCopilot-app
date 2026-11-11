@@ -1,0 +1,10 @@
+{
+  "name": "server",
+  "type": "module",
+  "private": true, "scripts": {
+    "dev": "bun run --watch server.js"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}
