@@ -3,7 +3,8 @@ import config from "./config.js";
 
 const connectDb = async () => {
   config.ensureRuntimeConfig();
-  await mongoose.connect(config.mongoUri);
+  const uri = config.mongoUri.replace("<db_password>", config.dbPass);
+  await mongoose.connect(uri);
   console.log("DB conncection successful");
 };
 

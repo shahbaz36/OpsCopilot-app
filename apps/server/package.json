@@ -1,10 +1,16 @@
 {
   "name": "server",
   "type": "module",
-  "private": true, "scripts": {
+  "private": true,
+  "scripts": {
     "dev": "bun run --watch server.js"
   },
   "devDependencies": {
     "@types/bun": "latest"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongoose": "^9.12.1"
   }
 }

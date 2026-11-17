@@ -6,7 +6,7 @@ const moduleDirec = dirname(fileURLToPath(import.meta.url));
 
 dotenv.config({ path: join(moduleDirec, "..", "config.env") });
 
-const requiredInRuntime = ["MONGO_URI", "JWT_SECRET"];
+const requiredInRuntime = ["MONGODB_URI", "JWT_SECRET"];
 
 const ensureRuntimeConfig = () => {
   const missing = requiredInRuntime.filter((key) => !process.env[key]);
@@ -19,8 +19,8 @@ const ensureRuntimeConfig = () => {
 export default {
   env: process.env.NODE_ENV || "development",
   port: process.env.PORT || 3000,
-  mongoUri: process.env.MONGO_URI,
+  mongoUri: process.env.MONGODB_URI,
   jwtSecret: process.env.JWT_SECRET,
-  dbPass: process.env.db_password,
+  dbPass: process.env.MONGODB_PASSWORD,
   ensureRuntimeConfig,
 };
