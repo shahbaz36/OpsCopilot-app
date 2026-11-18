@@ -1,5 +1,6 @@
 import multer from "multer";
 import { fileURLToPath } from "node:url";
+import crypto from "node:crypto";
 import AppError from "../utils/AppError";
 
 const uploadDir = fileURLToPath(
@@ -10,7 +11,7 @@ const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, uploadDir);
   },
-  fileName: (req, file, cb) => {
+  filename: (req, file, cb) => {
     const uniqueName = `${crypto.randomUUID()}.pdf`;
     cb(null, uniqueName);
   },

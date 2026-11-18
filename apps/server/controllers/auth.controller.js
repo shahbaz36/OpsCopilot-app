@@ -4,13 +4,12 @@ import mongoose from "mongoose";
 // Dummy Protect route
 export const protect = catchAsync(async (req, res, next) => {
   const TEST_ADMIN_ID = new mongoose.Types.ObjectId("66f100000000000000000001");
-  console.log(TEST_ADMIN_ID);
+  // console.log(TEST_ADMIN_ID);
   const user = await User.findById(TEST_ADMIN_ID);
-  console.log("helloaad");
 
-  console.log(user);
+  // console.log(user);
   if (!user) {
-    res.status(401).json({
+    return res.status(401).json({
       success: false,
       error: "Unauthorized",
     });
