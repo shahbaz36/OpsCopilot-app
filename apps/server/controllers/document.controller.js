@@ -2,6 +2,7 @@ import catchAsync from "../utils/catchAsync";
 import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import { Document } from "../models/document.model";
+import { aiEngineClient } from "../services/aiEngine.client";
 
 export const getWorkspaceDocuments = (req, res) => {
   res.status(200).json({
@@ -16,6 +17,32 @@ export const getWorkspaceDocuments = (req, res) => {
 const calculateFileHash = async (filePath) => {
   const fileBuffer = await fs.readFile(filePath);
   return crypto.createHash("sha256").update(fileBuffer).digest("hex");
+};
+
+const processIngestion = async (document) => {
+  try {
+    const result = await aiEngineClient.ingestDocument({
+      documentId: document._id,
+      workspaceId: document.workspaceId,
+      filePath: document.storagePath,
+      fileName: document.fileName,
+    });
+
+    await Document.findByIdAndUpdate(document._id, {
+      status: "indexed",
+      chunkCount: result.chunksIndexed || 0,
+    });
+    
+    console.log(result);
+    console.log(`Document ${document._id} successfully indexed!`);
+  } catch (error) {
+    console.error(`Ingestion failed for doc ${document._id}:`, error.message);
+
+    await Document.findByIdAndUpdate(document._id, {
+      status: "failed",
+      errorReason: error.message,
+    });
+  }
 };
 
 export const uploadDocument = catchAsync(async (req, res) => {
@@ -57,6 +84,8 @@ export const uploadDocument = catchAsync(async (req, res) => {
     storagePath: filePath,
     status: "processing",
   });
+
+  await processIngestion(document);
 
   res.status(202).json({
     success: true,
