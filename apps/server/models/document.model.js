@@ -22,6 +22,11 @@ const documentSchema = new mongoose.Schema(
       type: Number, // File size in bytes
       required: true,
     },
+    fileHash: {
+      type: String, // SHA-256 hash of the file content
+      required: true,
+      index: true,
+    },
     mimeType: {
       type: String,
       default: "application/pdf",
@@ -52,7 +57,7 @@ const documentSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 // Compound index: List all indexed documents in a workspace
