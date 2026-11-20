@@ -1,3 +1,7 @@
+# pdf file in  local storage
+storage/uploads/*
+!storage/uploads/.gitkeep
+
 # dependencies (bun install)
 node_modules
 
