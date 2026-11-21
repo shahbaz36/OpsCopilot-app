@@ -24,17 +24,16 @@ class AiEngineClient {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-         
         },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(60000), 
+        signal: AbortSignal.timeout(60000),
       });
 
       if (!response.ok) {
         const errorBody = await response.json().catch(() => ({}));
         throw new AppError(
           errorBody.detail || `AI Engine returned status ${response.status}`,
-          response.status
+          response.status,
         );
       }
 
@@ -46,9 +45,38 @@ class AiEngineClient {
       if (error.cause?.code === "ECONNREFUSED") {
         throw new AppError(
           "Could not reach AI Service. Ensure FastAPI is running on port 8000.",
-          503
+          503,
         );
       }
+      throw error;
+    }
+  }
+
+  async invokeTriage(payload) {
+    try {
+      const url = `${this.baseUrl}/internal/v1/chat/triage`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new AppError("Failed to created ticket", 500);
+      }
+
+      return await response.json();
+    } catch (error) {
+      if (error.name === "TimeoutError") {
+        throw new AppError("AI Engine request timed out after 60 seconds", 504);
+      }
+      if (error.cause?.code === "ECONNREFUSED") {
+        throw new AppError(
+          "Could not reach AI Service. Ensure FastAPI is running on port 8000.",
+          503,
+        );
+      }
+
       throw error;
     }
   }
