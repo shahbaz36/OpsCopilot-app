@@ -47,3 +47,50 @@ export const createTicket = catchAsync(async (req, res, next) => {
     },
   });
 });
+
+export const resolveTicket = catchAsync(async (req, res, next) => {
+  const { ticketId } = req.params;
+  const { action, editedResponse } = req.body ?? {};
+
+  if (!ticketId || !action || !["approve", "reject"].includes(action))
+    return next(
+      new AppError(
+        "Ticket id and action both are required to resolve a ticket",
+        400,
+      ),
+    );
+
+  const ticket = await Ticket.findOne({
+    _id: ticketId,
+    workspaceId: req.workspaceId,
+  });
+
+  if (!ticket)
+    return next(new AppError("No ticket found in the current workspace", 404));
+
+  if (ticket.status !== "pending_review")
+    return next(new AppError(`Ticket is already ${ticket.status}`, 400));
+
+  // Used same threadId in process_triage
+  const threadId = `thread_${req.workspaceId}_${ticket.ticketNumber}`;
+
+  const resumeResult = await aiEngineClient.resumeTriage({
+    threadId,
+    action: action,
+    editedResponse: editedResponse || null,
+    reviewerId: req.user._id.toString(),
+  });
+
+  // Save updated ticket to DB
+  ticket.status = action === "reject" ? "rejected" : "approved";
+  await ticket.save();
+
+  res.status(200).json({
+    success: true,
+    data: {
+      message: `Ticket successfully ${ticket.status}`,
+      ticket,
+      execution: resumeResult,
+    },
+  });
+});

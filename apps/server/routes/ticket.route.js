@@ -11,11 +11,19 @@ const router = Router();
 router.use(protect);
 
 router
-  .route("/workspaces/:workspaceId/tickets/triage")
+  .route("/workspaces/:workspaceId/tickets/create")
   .post(
     requireTenant,
     requireRole(["admin", "owner", "agent"]),
     ticketController.createTicket,
+  );
+
+router
+  .route("/workspaces/:workspaceId/tickets/:ticketId/resolve")
+  .post(
+    requireTenant,
+    requireRole(["admin", "owner", "agent"]),
+    ticketController.resolveTicket,
   );
 
 export default router;

@@ -80,6 +80,39 @@ class AiEngineClient {
       throw error;
     }
   }
+
+  async resumeTriage({ threadId, action, editedResponse, reviewerId }) {
+    try {
+      const url = `${this.baseUrl}/internal/v1/chat/triage/resume`;
+
+            const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          thread_id: threadId,
+          action: action,
+          edited_response: editedResponse || null,
+          reviewer_id: reviewerId || null,
+        }),
+      });
+
+      if (!response.ok) throw new AppError("Failed to resolve the ticket", 500);
+
+      return await response.json();
+    } catch (error) {
+      if (error.name === "TimeoutError") {
+        throw new AppError("AI Engine request timed out after 60 seconds", 504);
+      }
+      if (error.cause?.code === "ECONNREFUSED") {
+        throw new AppError(
+          "Could not reach AI Service. Ensure FastAPI is running on port 8000.",
+          503,
+        );
+      }
+
+      throw error;
+    }
+  }
 }
 
 export const aiEngineClient = new AiEngineClient(config.aiServiceUrl);
