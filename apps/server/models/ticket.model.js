@@ -1,5 +1,31 @@
 import mongoose from "mongoose";
 
+const PolicyEvidenceSchema = new mongoose.Schema(
+  {
+    ref_tag: {
+      type: String,
+      default: "[Ref]",
+    },
+    file_name: {
+      type: String,
+      default: "Unknown",
+    },
+    page_number: {
+      type: Number,
+      default: null,
+    },
+    chunk_index: {
+      type: Number,
+      default: null,
+    },
+    snippet: {
+      type: String,
+      default: "",
+    },
+  },
+  { _id: false },
+);
+
 const TicketSchema = new mongoose.Schema(
   {
     workspaceId: {
@@ -11,6 +37,11 @@ const TicketSchema = new mongoose.Schema(
     ticketNumber: {
       type: String,
       required: true,
+    },
+    threadId: {
+      type: String,
+      default: null,
+      index: true,
     },
     customerEmail: {
       type: String,
@@ -46,13 +77,32 @@ const TicketSchema = new mongoose.Schema(
       default: "pending_review",
       index: true,
     },
-    policyReferences: [
-      {
-        documentName: String,
-        section: String,
-        matchScore: Number,
-      },
-    ],
+    extractedPlan: {
+      type: String,
+      default: null,
+    },
+    policyDetermination: {
+      type: String,
+      default: null,
+    },
+    policyReferences: [PolicyEvidenceSchema],
+    draftResponse: {
+      type: String,
+      default: "",
+    },
+    finalResponse: {
+      type: String,
+      default: null,
+    },
+    reviewerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    reviewedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true },
 );

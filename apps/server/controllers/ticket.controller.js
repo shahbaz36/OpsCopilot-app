@@ -22,20 +22,31 @@ export const createTicket = catchAsync(async (req, res, next) => {
     customer_email: customerEmail || null,
   };
 
-  const aiResult = await aiEngineClient.invokeTriage(payload);
+  let aiResult = null;
+  const threadId = `thread_${req.workspaceId}_${ticketNumber}`;
+
+  try {
+    aiResult = await aiEngineClient.invokeTriage(payload);
+  } catch (error) {
+    console.error(`AI triage invocation failed for ticket ${ticketNumber}:`, error.message);
+  }
 
   const newTicket = await Ticket.create({
     workspaceId: req.workspaceId,
     ticketNumber: ticketNumber,
-    subject: aiResult.issue_summary || "Support Inquiry",
+    threadId: aiResult?.thread_id || threadId,
+    subject: aiResult?.issue_summary || "Support Inquiry",
     customerEmail:
-      customerEmail || aiResult.customer_email || "unknown@customer.com",
-    customerName: customerName || aiResult.customer_name || "",
+      customerEmail || aiResult?.customer_email || "unknown@customer.com",
+    customerName: customerName || aiResult?.customer_name || "",
     rawEmail: rawEmail,
-    category: aiResult.ticket_category,
-    priority: aiResult.priority,
-    status: "pending_review",
-    policyReferences: aiResult.policy_evidence || [],
+    category: aiResult?.ticket_category || "general",
+    priority: aiResult?.priority || "medium",
+    status: aiResult ? "pending_review" : "open",
+    extractedPlan: aiResult?.extracted_plan || null,
+    policyDetermination: aiResult?.policy_determination || null,
+    policyReferences: aiResult?.policy_evidence || [],
+    draftResponse: aiResult?.draft_response || "",
   });
 
   res.status(200).json({
@@ -71,8 +82,8 @@ export const resolveTicket = catchAsync(async (req, res, next) => {
   if (ticket.status !== "pending_review")
     return next(new AppError(`Ticket is already ${ticket.status}`, 400));
 
-  // Used same threadId in process_triage
-  const threadId = `thread_${req.workspaceId}_${ticket.ticketNumber}`;
+  // Use saved threadId or fallback
+  const threadId = ticket.threadId || `thread_${req.workspaceId}_${ticket.ticketNumber}`;
 
   const resumeResult = await aiEngineClient.resumeTriage({
     threadId,
@@ -83,6 +94,9 @@ export const resolveTicket = catchAsync(async (req, res, next) => {
 
   // Save updated ticket to DB
   ticket.status = action === "reject" ? "rejected" : "approved";
+  ticket.finalResponse = resumeResult?.final_response || editedResponse || ticket.draftResponse;
+  ticket.reviewerId = req.user._id;
+  ticket.reviewedAt = new Date();
   await ticket.save();
 
   res.status(200).json({
