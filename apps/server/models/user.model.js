@@ -54,4 +54,13 @@ const userSchema = mongoose.Schema(
   },
 );
 
+// Hash password before saving
+userSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next();
+
+  this.password = await Bun.password.hash(this.password);
+
+  this.passwordConfirm = undefined;
+});
+
 export const User = mongoose.model("User", userSchema);

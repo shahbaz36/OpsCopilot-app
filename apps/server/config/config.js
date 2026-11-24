@@ -22,6 +22,7 @@ export default {
   mongoUri: process.env.MONGODB_URI,
   dbName: process.env.MONGODB_DATABASE || "opscopilot_core",
   jwtSecret: process.env.JWT_SECRET,
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN,
   dbPass: process.env.MONGODB_PASSWORD,
   aiServiceUrl: process.env.AI_SERVICE_URL,
   ensureRuntimeConfig,
