@@ -10,9 +10,21 @@ const userSchema = mongoose.Schema(
       trim: true,
       index: true,
     },
-    passwordHash: {
+    password: {
       type: String,
-      required: [true, "Password hash is required"],
+      required: [true, "Please provide a password"],
+      minlength: 8,
+      select: false,
+    },
+    passwordConfirm: {
+      type: String,
+      required: [true, "Please confirm your password"],
+      validate: {
+        validator: function (e) {
+          return e === this.password;
+        },
+        message: "Password and Confirm password are not same!",
+      },
     },
     fullName: {
       type: String,
@@ -31,10 +43,15 @@ const userSchema = mongoose.Schema(
       type: Date,
       default: null,
     },
+    active: {
+      type: Boolean,
+      default: true,
+      select: false,
+    },
   },
   {
     timestamps: true,
   },
 );
 
-export const User = mongoose.model("User", userSchema); 
+export const User = mongoose.model("User", userSchema);
