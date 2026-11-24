@@ -63,4 +63,8 @@ userSchema.pre("save", async function (next) {
   this.passwordConfirm = undefined;
 });
 
+userSchema.methods.comparePassword = async function (candidatePassword) {
+  return await Bun.password.verify(candidatePassword, this.password);
+};
+
 export const User = mongoose.model("User", userSchema);
