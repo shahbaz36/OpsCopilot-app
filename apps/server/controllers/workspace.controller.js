@@ -1,4 +1,5 @@
 import { WorkspaceMembership } from "../models/membership.model";
+import { User } from "../models/user.model";
 import { Workspace } from "../models/workspace.model";
 import AppError from "../utils/AppError";
 import catchAsync from "../utils/catchAsync";
@@ -33,7 +34,7 @@ export const createWs = catchAsync(async (req, res, next) => {
     slug: sanitizedSlug,
     ownerId: userId,
   });
- 
+
   let wsMem;
   try {
     wsMem = await WorkspaceMembership.create({
@@ -51,6 +52,61 @@ export const createWs = catchAsync(async (req, res, next) => {
     data: {
       workspace: ws,
       membership: wsMem,
+    },
+  });
+});
+
+export const addMember = catchAsync(async (req, res, next) => {
+  const { email, role } = req.body;
+
+  if (!email || !role)
+    return next(
+      new AppError("Both email and role are required to add a member.", 400),
+    );
+
+  if (!["agent", "viewer", "admin"].includes(role))
+    return next(
+      new AppError("Not a valid role please select a valid role", 400),
+    );
+
+  if (role === "admin" && req.membership.role !== "owner") {
+    return next(
+      new AppError(
+        "Only the workspace owner can promote members to admin.",
+        403,
+      ),
+    );
+  }
+
+  const user = await User.findOne({ email: email.toLowerCase().trim() });
+  if (!user) return next(new AppError("User does not exist!", 404));
+
+  const alreadyMember = await WorkspaceMembership.findOne({
+    workspaceId: req.workspaceId,
+    userId: user._id,
+  });
+  if (alreadyMember) {
+    return next(
+      new AppError("User is already a member of this workspace", 409),
+    );
+  }
+
+  const userMem = await WorkspaceMembership.create({
+    workspaceId: req.workspaceId,
+    userId: user._id,
+    role: role,
+  });
+
+  if (!userMem)
+    return next(
+      new AppError("Failed to add the member. Please try again!", 400),
+    );
+
+  res.status(201).json({
+    status: "success",
+    data: {
+      membership: userMem,
+      user: user,
     },
   });
 });
