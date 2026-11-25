@@ -110,3 +110,26 @@ export const addMember = catchAsync(async (req, res, next) => {
     },
   });
 });
+
+export const getAllWs = catchAsync(async (req, res, next) => {
+  const popMem = await WorkspaceMembership.find({
+    userId: req.user._id,
+  })
+    .populate("workspaceId")
+    .lean();
+
+  const workspaces = popMem
+    .filter((m) => m.workspaceId)
+    .map((m) => ({
+      ...m.workspaceId,
+      role: m.role,
+    }));
+
+  res.status(200).json({
+    success: true,
+    results: workspaces.length,
+    data: {
+      workspaces,
+    },
+  });
+});

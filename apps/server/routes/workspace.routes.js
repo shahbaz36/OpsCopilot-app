@@ -7,7 +7,7 @@ import ticketRouter from "./ticket.routes";
 
 const router = Router();
 
-router.route("/").post(wsController.createWs);
+router.route("/").get(wsController.getAllWs).post(wsController.createWs);
 
 router
   .route("/:workspaceId/members")
