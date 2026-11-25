@@ -1,26 +1,20 @@
 import { Router } from "express";
-import { requireTenant } from "../middleware/tenant";
 import { requireRole } from "../middleware/rbac";
-import { protect } from "../controllers/auth.controller";
 import * as ticketController from "../controllers/ticket.controller";
 
-const router = Router();
-
-router.use(protect);
+const router = Router({ mergeParams: true });
 
 // Create Ticket: agent sign in to ws and create ticket with raw_email
 router
-  .route("/workspaces/:workspaceId/tickets/")
+  .route("/")
   .post(
-    requireTenant,
     requireRole(["admin", "owner", "agent"]),
     ticketController.createTicket,
   );
 
 router
-  .route("/workspaces/:workspaceId/tickets/:ticketId/resolve")
+  .route("/:ticketId/resolve")
   .post(
-    requireTenant,
     requireRole(["admin", "owner", "agent"]),
     ticketController.resolveTicket,
   );
