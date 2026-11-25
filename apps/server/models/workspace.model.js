@@ -23,7 +23,7 @@ const workspaceSchema = new mongoose.Schema({
   settings: {
     defaultAiModel: {
       type: String,
-      default: "gemini-2.5-flash",
+      default: "gemini-3.5-flash-lite",
     },
     retrievalThreshold: {
       type: Number,
@@ -32,4 +32,4 @@ const workspaceSchema = new mongoose.Schema({
   },
 });
 
-export const Workspace = mongoose.model("Workspace", workspaceSchema); 
+export const Workspace = mongoose.model("Workspace", workspaceSchema);

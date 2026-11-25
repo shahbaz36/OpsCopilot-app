@@ -6,12 +6,11 @@ import * as ticketController from "../controllers/ticket.controller";
 
 const router = Router();
 
-// Create Ticket: agent sign in to ws and create ticket with raw_email
-
 router.use(protect);
 
+// Create Ticket: agent sign in to ws and create ticket with raw_email
 router
-  .route("/workspaces/:workspaceId/tickets/create")
+  .route("/workspaces/:workspaceId/tickets/")
   .post(
     requireTenant,
     requireRole(["admin", "owner", "agent"]),

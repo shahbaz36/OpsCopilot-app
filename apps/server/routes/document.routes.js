@@ -4,9 +4,8 @@ import { requireRole } from "../middleware/rbac";
 import * as docController from "../controllers/document.controller.js";
 import * as authController from "../controllers/auth.controller.js";
 import { uploadPdf } from "../middleware/uploadDoc.js";
-const router = Router();
 
-router.use(authController.protect);
+const router = Router();
 
 router.route("/testdocs").get(docController.getWorkspaceDocuments);
 
@@ -15,7 +14,7 @@ router
   .post(
     requireTenant,
     requireRole(["owner", "admin"]),
-    uploadPdf.single("document"), 
+    uploadPdf.single("document"),
     docController.uploadDocument,
   );
 
