@@ -26,6 +26,7 @@ const userSchema = mongoose.Schema(
         message: "Password and Confirm password are not same!",
       },
     },
+    passwordChangedAt: Date,
     fullName: {
       type: String,
       required: [true, "Full name is required"],
@@ -65,6 +66,19 @@ userSchema.pre("save", async function (next) {
 
 userSchema.methods.comparePassword = async function (candidatePassword) {
   return await Bun.password.verify(candidatePassword, this.password);
+};
+
+userSchema.methods.changesPasswordAfter = function (JWTTimestamp) {
+  if (this.passwordChangedAt) {
+    const changedTimestamp = parseInt(
+      this.passwordChangedAt.getTime() / 1000,
+      10
+    );
+
+    return JWTTimestamp < changedTimestamp;
+  }
+
+  return false;
 };
 
 export const User = mongoose.model("User", userSchema);

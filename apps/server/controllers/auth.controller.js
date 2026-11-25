@@ -4,20 +4,30 @@ import catchAsync from "../utils/catchAsync";
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import config from "../config/config";
+import { promisify } from "node:util";
 
-// Dummy Protect route
 export const protect = catchAsync(async (req, res, next) => {
-  const TEST_ADMIN_ID = new mongoose.Types.ObjectId("66f100000000000000000001");
-  // console.log(TEST_ADMIN_ID);
-  const user = await User.findById(TEST_ADMIN_ID);
+  // const TEST_ADMIN_ID = new mongoose.Types.ObjectId("66f100000000000000000001");
 
-  // console.log(user);
-  if (!user) {
-    return res.status(401).json({
-      success: false,
-      error: "Unauthorized",
-    });
+  const authToken = req.headers.authorization;
+  if (!authToken || !authToken.startsWith("Bearer ")) {
+    return next(
+      new AppError("Unauthorized. Please login to access the content.", 401),
+    );
   }
+  const token = authToken.split(" ")[1];
+
+  const decodedId = await promisify(jwt.verify)(token, config.jwtSecret);
+  const extractedId = decodedId.id;
+
+  const user = await User.findOne({ _id: extractedId });
+
+  if (!user) return next(new AppError("The user no longer exists", 404));
+
+  if (user.changesPasswordAfter(decodedId.iat))
+    return next(
+      new AppError("User recently changed password. Please log in again", 401),
+    );
 
   req.user = user;
   next();
@@ -68,9 +78,13 @@ export const signIn = catchAsync(async (req, res, next) => {
   if (!user || !(await user.comparePassword(password)))
     return next(new AppError("Incorrect email or password", 401));
 
+  const updatedUser = await User.findByIdAndUpdate(user._id, {
+    lastLoginAt: Date.now(),
+  });
+
   const token = signJwt(user._id);
 
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
     token,
   });

@@ -10,9 +10,9 @@ const app = express();
 app.use(express.json());
 
 // app.use("/health", (req, res) => res.json({ health: "healthy" }));
-app.use("/api/v1/", docRouter);
-app.use("/api/v1/", ticketRouter);
-app.use("/api/v1/", authRouter);
+app.use("/api/v1/docs", docRouter);
+app.use("/api/v1/tickets", ticketRouter);
+app.use("/api/v1/auth", authRouter);
 
 app.use(notFound);
 app.use(errorHandler);
