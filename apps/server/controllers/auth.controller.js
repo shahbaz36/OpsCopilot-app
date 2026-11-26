@@ -1,10 +1,21 @@
 import { User } from "../models/user.model";
 import AppError from "../utils/AppError";
 import catchAsync from "../utils/catchAsync";
-import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import config from "../config/config";
 import { promisify } from "node:util";
+import {
+  createSession,
+  issueTokenForSession,
+} from "../services/authSession.service";
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: config.env === "production",
+  sameSite: "lax",
+  path: "/api/v1/auth",
+  maxAge: config.redisTTLSeconds * 1000,
+};
 
 export const protect = catchAsync(async (req, res, next) => {
   // const TEST_ADMIN_ID = new mongoose.Types.ObjectId("66f100000000000000000001");
@@ -56,11 +67,13 @@ export const signUp = catchAsync(async (req, res, next) => {
 
   const id = newUser._id;
 
-  const token = signJwt(id);
+  const accessToken = signJwt(id);
+  const sessionId = await createSession(newUser._id);
+  const refreshToken = await issueTokenForSession(newUser._id, sessionId);
 
-  res.status(200).json({
+  res.cookie("refreshToken", refreshToken, cookieOptions).status(200).json({
     success: true,
-    token,
+    accessToken,
     data: { newUser },
   });
 });
@@ -82,12 +95,17 @@ export const signIn = catchAsync(async (req, res, next) => {
     lastLoginAt: Date.now(),
   });
 
-  const token = signJwt(user._id);
+  const accessToken = signJwt(user._id);
+  const sessionId = await createSession(user._id);
+  const refreshToken = await issueTokenForSession(user._id, sessionId);
 
-  return res.status(200).json({
-    success: true,
-    token,
-  });
+  return res
+    .cookie("refreshToken", refreshToken, cookieOptions)
+    .status(200)
+    .json({
+      success: true,
+      accessToken,
+    });
 });
 
 export const getMe = catchAsync(async (req, res, next) => {

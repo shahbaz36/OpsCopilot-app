@@ -26,6 +26,6 @@ export default {
   dbPass: process.env.MONGODB_PASSWORD,
   aiServiceUrl: process.env.AI_SERVICE_URL,
   redisUrl: process.env.REDIS_URL,
-  redisTTLSeconds: process.env.REDIS_TOKEN_TTL,
+  redisTTLSeconds: Number(process.env.REDIS_TOKEN_TTL || 60 * 60 * 24 * 7),
   ensureRuntimeConfig,
 };
