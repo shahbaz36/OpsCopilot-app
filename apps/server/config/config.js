@@ -6,7 +6,7 @@ const moduleDirec = dirname(fileURLToPath(import.meta.url));
 
 dotenv.config({ path: join(moduleDirec, "..", "config.env") });
 
-const requiredInRuntime = ["MONGODB_URI", "JWT_SECRET"];
+const requiredInRuntime = ["MONGODB_URI", "JWT_SECRET", "REDIS_URL"];
 
 const ensureRuntimeConfig = () => {
   const missing = requiredInRuntime.filter((key) => !process.env[key]);
@@ -25,5 +25,7 @@ export default {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN,
   dbPass: process.env.MONGODB_PASSWORD,
   aiServiceUrl: process.env.AI_SERVICE_URL,
+  redisUrl: process.env.REDIS_URL,
+  redisTTLSeconds: process.env.REDIS_TOKEN_TTL,
   ensureRuntimeConfig,
 };

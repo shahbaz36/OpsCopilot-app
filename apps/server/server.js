@@ -1,6 +1,7 @@
 import app from "./app.js";
 import connectDb from "./config/db.js";
 import config from "./config/config.js";
+import { connectRedis } from "./config/redis.js";
 
 process.on("uncaughtException", (error) => {
   console.error("UNCAUGHT EXCEPTION. Shutting down.", error);
@@ -9,6 +10,7 @@ process.on("uncaughtException", (error) => {
 
 const start = async () => {
   await connectDb();
+  await connectRedis();
   const server = app.listen(config.port, () => {
     console.log(`Server is listening at port ${config.port}`);
   });
