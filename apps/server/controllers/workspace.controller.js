@@ -133,3 +133,25 @@ export const getAllWs = catchAsync(async (req, res, next) => {
     },
   });
 });
+
+export const getAllMembers = catchAsync(async (req, res, next) => {
+  const memberships = await WorkspaceMembership.find({
+    workspaceId: req.workspaceId,
+  })
+    .populate("userId", "fullName email avatarUrl")
+    .lean();
+
+  const members = memberships
+    .filter((m) => m.userId)
+    .map((m) => ({
+      ...m.userId,
+      role: m.role,
+      joinedAt: m.createdAt,
+    }));
+
+  res.status(200).json({
+    success: true,
+    results: members.length,
+    data: { members },
+  });
+});

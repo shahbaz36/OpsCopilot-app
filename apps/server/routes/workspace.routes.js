@@ -11,6 +11,11 @@ router.route("/").get(wsController.getAllWs).post(wsController.createWs);
 
 router
   .route("/:workspaceId/members")
+  .get(
+    requireTenant,
+    requireRole(["owner", "admin"]),
+    wsController.getAllMembers,
+  )
   .post(requireTenant, requireRole(["owner", "admin"]), wsController.addMember);
 
 router.use("/:workspaceId/docs", requireTenant, docRouter);
