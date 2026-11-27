@@ -12,6 +12,8 @@ router
     ticketController.createTicket,
   );
 
+router.route("/:ticketId/").get(ticketController.getTicket);
+
 router
   .route("/:ticketId/resolve")
   .post(

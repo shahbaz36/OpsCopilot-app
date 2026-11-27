@@ -126,3 +126,21 @@ export const getAllTickets = catchAsync(async (req, res) => {
     data: { tickets },
   });
 });
+
+export const getTicket = catchAsync(async (req, res, next) => {
+  const { ticketId } = req.params;
+  const ticket = await Ticket.findOne({
+    _id: ticketId,
+    workspaceId: req.workspaceId,
+  });
+
+  if (!ticket)
+    return next(
+      new AppError(`No ticket found with the given ID: ${ticketId}`, 404),
+    );
+
+  return res.status(200).json({
+    success: true,
+    data: { ticket },
+  });
+});
