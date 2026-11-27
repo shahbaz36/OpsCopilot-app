@@ -5,8 +5,10 @@ import jwt from "jsonwebtoken";
 import config from "../config/config";
 import { promisify } from "node:util";
 import {
+  consumeRefreshToken,
   createSession,
   issueTokenForSession,
+  revokeSession,
 } from "../services/authSession.service";
 
 const cookieOptions = {
@@ -15,6 +17,12 @@ const cookieOptions = {
   sameSite: "lax",
   path: "/api/v1/auth",
   maxAge: config.redisTTLSeconds * 1000,
+};
+const clearCookieOptions = {
+  httpOnly: true,
+  secure: config.env === "production",
+  sameSite: "lax",
+  path: "/api/v1/auth",
 };
 
 export const protect = catchAsync(async (req, res, next) => {
@@ -114,5 +122,48 @@ export const getMe = catchAsync(async (req, res, next) => {
     data: {
       user: req.user,
     },
+  });
+});
+
+export const refresh = catchAsync(async (req, res) => {
+  const result = await consumeRefreshToken(req.cookies?.refreshToken);
+
+  if (!result.valid)
+    return res
+      .clearCookie("refreshToken", clearCookieOptions)
+      .status(401)
+      .json({ success: false, error: result.reason });
+
+  const user = await User.findById(result.userId);
+
+  if (!user) {
+    await revokeSession(result.sessionId, result.userId);
+    return res
+      .clearCookie("refreshToken", clearCookieOptions)
+      .status(401)
+      .json({ success: false, error: "USER_NOT_FOUND" });
+  }
+
+  const passwordChanged = user.changesPasswordAfter(
+    Math.floor(result.createdAt / 1000),
+  );
+
+  if (passwordChanged) {
+    await revokeSession(result.sessionId, result.userId);
+    return res
+      .clearCookie("refreshToken", clearCookieOptions)
+      .status(401)
+      .json({ success: false, error: "PASSWORD_CHANGED" });
+  }
+
+  const newRefreshToken = await issueTokenForSession(
+    user._id,
+    result.sessionId,
+  );
+  const accessToken = signJwt(user._id);
+
+  res.cookie("refreshToken", newRefreshToken, cookieOptions).status(200).json({
+    success: true,
+    accessToken,
   });
 });

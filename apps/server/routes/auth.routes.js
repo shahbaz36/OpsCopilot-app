@@ -7,4 +7,6 @@ router.route("/me").get(authController.protect, authController.getMe);
 router.route("/signup").post(authController.signUp);
 router.route("/signin").post(authController.signIn);
 
+router.route("/refresh").post(authController.refresh);
+
 export default router;
