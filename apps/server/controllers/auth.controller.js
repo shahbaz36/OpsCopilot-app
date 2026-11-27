@@ -9,6 +9,7 @@ import {
   createSession,
   issueTokenForSession,
   revokeSession,
+  revokeSessionwithToken,
 } from "../services/authSession.service";
 
 const cookieOptions = {
@@ -166,4 +167,14 @@ export const refresh = catchAsync(async (req, res) => {
     success: true,
     accessToken,
   });
+});
+
+export const signOut = catchAsync(async (req, res) => {
+  const refToken = req.cookies?.refreshToken;
+  await revokeSessionwithToken(refToken);
+
+  return res
+    .clearCookie("refreshToken", clearCookieOptions)
+    .status(200)
+    .json({ success: true });
 });

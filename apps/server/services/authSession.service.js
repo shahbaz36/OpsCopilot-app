@@ -111,3 +111,15 @@ export const consumeRefreshToken = async (rawToken) => {
     createdAt: Number(value.createdAt),
   };
 };
+
+export const revokeSessionwithToken = async (rawToken) => {
+  if (!rawToken || typeof rawToken !== "string") return;
+  const tokenKey = `rt:${hashToken(rawToken)}`;
+  const [sessionId, userId] = await Promise.all([
+    redis.hget(tokenKey, "sessionId"),
+    redis.hget(tokenKey, "userId"),
+  ]);
+  if (sessionId) {
+    await revokeSession(sessionId, userId);
+  }
+};
