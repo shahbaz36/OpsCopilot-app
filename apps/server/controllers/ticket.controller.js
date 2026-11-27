@@ -28,7 +28,10 @@ export const createTicket = catchAsync(async (req, res, next) => {
   try {
     aiResult = await aiEngineClient.invokeTriage(payload);
   } catch (error) {
-    console.error(`AI triage invocation failed for ticket ${ticketNumber}:`, error.message);
+    console.error(
+      `AI triage invocation failed for ticket ${ticketNumber}:`,
+      error.message,
+    );
   }
 
   const newTicket = await Ticket.create({
@@ -83,7 +86,8 @@ export const resolveTicket = catchAsync(async (req, res, next) => {
     return next(new AppError(`Ticket is already ${ticket.status}`, 400));
 
   // Use saved threadId or fallback
-  const threadId = ticket.threadId || `thread_${req.workspaceId}_${ticket.ticketNumber}`;
+  const threadId =
+    ticket.threadId || `thread_${req.workspaceId}_${ticket.ticketNumber}`;
 
   const resumeResult = await aiEngineClient.resumeTriage({
     threadId,
@@ -94,7 +98,8 @@ export const resolveTicket = catchAsync(async (req, res, next) => {
 
   // Save updated ticket to DB
   ticket.status = action === "reject" ? "rejected" : "approved";
-  ticket.finalResponse = resumeResult?.final_response || editedResponse || ticket.draftResponse;
+  ticket.finalResponse =
+    resumeResult?.final_response || editedResponse || ticket.draftResponse;
   ticket.reviewerId = req.user._id;
   ticket.reviewedAt = new Date();
   await ticket.save();
@@ -106,5 +111,18 @@ export const resolveTicket = catchAsync(async (req, res, next) => {
       ticket,
       execution: resumeResult,
     },
+  });
+});
+
+export const getAllTickets = catchAsync(async (req, res) => {
+  const workspaceId = req.workspaceId;
+  const tickets = await Ticket.find({ workspaceId: workspaceId }).sort({
+    createdAt: -1,
+  });
+
+  return res.status(200).json({
+    success: true,
+    results: tickets.length,
+    data: { tickets },
   });
 });

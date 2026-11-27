@@ -6,6 +6,7 @@ const router = Router({ mergeParams: true });
 
 router
   .route("/")
+  .get(ticketController.getAllTickets)
   .post(
     requireRole(["admin", "owner", "agent"]),
     ticketController.createTicket,
