@@ -4,15 +4,21 @@ import crypto from "node:crypto";
 import { Document } from "../models/document.model";
 import { aiEngineClient } from "../services/aiEngine.client";
 
-export const getWorkspaceDocuments = (req, res) => {
+export const getWorkspaceDocuments = catchAsync(async (req, res) => {
+  const docs = await Document.find({
+    workspaceId: req.workspaceId,
+  })
+    .select("-storagePath -fileHash")
+    .sort({ createdAt: -1 });
+
   res.status(200).json({
     success: true,
-    message: "Documents retrieved successfully",
+    results: docs.length,
     data: {
-      documents: [],
+      docs,
     },
   });
-};
+});
 
 const calculateFileHash = async (filePath) => {
   const fileBuffer = await fs.readFile(filePath);
@@ -32,7 +38,7 @@ const processIngestion = async (document) => {
       status: "indexed",
       chunkCount: result.chunksIndexed || 0,
     });
-    
+
     console.log(result);
     console.log(`Document ${document._id} successfully indexed!`);
   } catch (error) {

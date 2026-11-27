@@ -5,10 +5,9 @@ import { uploadPdf } from "../middleware/uploadDoc.js";
 
 const router = Router({ mergeParams: true });
 
-router.route("/testdocs").get(docController.getWorkspaceDocuments);
-
 router
   .route("/")
+  .get(docController.getWorkspaceDocuments)
   .post(
     requireRole(["owner", "admin"]),
     uploadPdf.single("document"),
