@@ -9,6 +9,8 @@ const router = Router();
 
 router.route("/").get(wsController.getAllWs).post(wsController.createWs);
 
+router.route("/:workspaceId").get(requireTenant, wsController.getWs);
+
 router
   .route("/:workspaceId/members")
   .get(

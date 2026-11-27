@@ -155,3 +155,21 @@ export const getAllMembers = catchAsync(async (req, res, next) => {
     data: { members },
   });
 });
+
+export const getWs = catchAsync(async (req, res, next) => {
+  const workspace = await Workspace.findById(req.workspaceId).lean();
+
+  if (!workspace) {
+    return next(new AppError("Workspace not found", 404));
+  }
+
+  res.status(200).json({
+    success: true,
+    data: {
+      workspace: {
+        ...workspace,
+        role: req.membership.role,
+      },
+    },
+  });
+});

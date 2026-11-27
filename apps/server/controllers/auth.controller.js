@@ -80,7 +80,9 @@ export const signUp = catchAsync(async (req, res, next) => {
   const sessionId = await createSession(newUser._id);
   const refreshToken = await issueTokenForSession(newUser._id, sessionId);
 
-  res.cookie("refreshToken", refreshToken, cookieOptions).status(200).json({
+  newUser.password = undefined;
+
+  res.cookie("refreshToken", refreshToken, cookieOptions).status(201).json({
     success: true,
     accessToken,
     data: { newUser },
