@@ -1,6 +1,13 @@
 import catchAsync from "../utils/catchAsync";
-import fs from "node:fs/promises";
 import crypto from "node:crypto";
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+} from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import config from "../config/config.js";
+import r2Client from "../config/r2.js";
 import { Document } from "../models/document.model";
 import { aiEngineClient } from "../services/aiEngine.client";
 
@@ -20,17 +27,25 @@ export const getWorkspaceDocuments = catchAsync(async (req, res) => {
   });
 });
 
-const calculateFileHash = async (filePath) => {
-  const fileBuffer = await fs.readFile(filePath);
+const calculateFileHash = (fileBuffer) => {
   return crypto.createHash("sha256").update(fileBuffer).digest("hex");
 };
 
 const processIngestion = async (document) => {
   try {
+    const fileUrl = await getSignedUrl(
+      r2Client,
+      new GetObjectCommand({
+        Bucket: config.r2.bucketName,
+        Key: document.storagePath,
+      }),
+      { expiresIn: 300 },
+    );
+
     const result = await aiEngineClient.ingestDocument({
       documentId: document._id,
       workspaceId: document.workspaceId,
-      filePath: document.storagePath,
+      fileUrl,
       fileName: document.fileName,
     });
 
@@ -57,9 +72,8 @@ export const uploadDocument = catchAsync(async (req, res) => {
   }
   const { workspaceId } = req;
   const uploadedBy = req.user._id;
-  const filePath = req.file.path;
 
-  const fileHash = await calculateFileHash(filePath);
+  const fileHash = calculateFileHash(req.file.buffer);
 
   const existingDoc = await Document.findOne({
     workspaceId,
@@ -68,8 +82,6 @@ export const uploadDocument = catchAsync(async (req, res) => {
   });
 
   if (existingDoc) {
-    // Delete from local storage
-    await fs.unlink(filePath);
     return res.status(409).json({
       success: false,
       error: {
@@ -80,16 +92,40 @@ export const uploadDocument = catchAsync(async (req, res) => {
     });
   }
 
-  const document = await Document.create({
-    workspaceId,
-    uploadedBy,
-    fileName: req.file.originalname,
-    fileHash,
-    fileSize: req.file.size,
-    mimeType: req.file.mimetype,
-    storagePath: filePath,
-    status: "processing",
-  });
+  const r2Key = `workspaces/${workspaceId}/${crypto.randomUUID()}.pdf`;
+
+  await r2Client.send(
+    new PutObjectCommand({
+      Bucket: config.r2.bucketName,
+      Key: r2Key,
+      Body: req.file.buffer,
+      ContentType: req.file.mimetype,
+    }),
+  );
+
+  let document;
+  try {
+    document = await Document.create({
+      workspaceId,
+      uploadedBy,
+      fileName: req.file.originalname,
+      fileHash,
+      fileSize: req.file.size,
+      mimeType: req.file.mimetype,
+      storagePath: r2Key,
+      status: "processing",
+    });
+  } catch (error) {
+    await r2Client
+      .send(
+        new DeleteObjectCommand({
+          Bucket: config.r2.bucketName,
+          Key: r2Key,
+        }),
+      )
+      .catch(() => {});
+    throw error;
+  }
 
   await processIngestion(document);
 

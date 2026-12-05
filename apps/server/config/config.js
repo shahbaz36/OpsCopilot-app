@@ -27,5 +27,11 @@ export default {
   aiServiceUrl: process.env.AI_SERVICE_URL,
   redisUrl: process.env.REDIS_URL,
   redisTTLSeconds: Number(process.env.REDIS_TOKEN_TTL || 60 * 60 * 24 * 7),
+  r2: {
+    accountId: process.env.R2_ACCOUNT_ID,
+    accessKeyId: process.env.R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+    bucketName: process.env.R2_BUCKET_NAME,
+  },
   ensureRuntimeConfig,
 };

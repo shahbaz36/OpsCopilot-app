@@ -1,4 +1,3 @@
-import path from "node:path";
 import config from "../config/config.js";
 import AppError from "../utils/AppError.js";
 
@@ -7,15 +6,13 @@ class AiEngineClient {
     this.baseUrl = baseUrl;
   }
 
-  async ingestDocument({ documentId, workspaceId, filePath, fileName }) {
+  async ingestDocument({ documentId, workspaceId, fileUrl, fileName }) {
     const url = `${this.baseUrl}/internal/v1/ingest`;
-
-    const absolutePath = path.resolve(filePath);
 
     const payload = {
       documentId: documentId.toString(),
       workspaceId: workspaceId.toString(),
-      filePath: absolutePath,
+      fileUrl,
       fileName,
     };
 
