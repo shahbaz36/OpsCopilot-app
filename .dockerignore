@@ -1,0 +1,17 @@
+.git
+.gitignore
+node_modules
+apps/*/node_modules
+packages/*/node_modules
+apps/web/dist
+apps/web/src
+apps/web/public
+apps/web/tests
+apps/server/tests
+apps/server/storage/uploads/*
+apps/server/config.env
+.env
+.env.*
+docs
+tests
+*.log

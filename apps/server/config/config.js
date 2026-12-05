@@ -41,6 +41,7 @@ export default {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "15m",
   dbPass: process.env.MONGODB_PASSWORD,
   aiServiceUrl: process.env.AI_SERVICE_URL?.replace(/\/+$/, ""),
+  internalAiSecret: process.env.INTERNAL_API_SECRET || "",
   aiTimeoutMs: Number(process.env.AI_REQUEST_TIMEOUT_MS || 45000),
   aiIngestTimeoutMs: Number(process.env.AI_INGEST_TIMEOUT_MS || 60000),
   aiResumeTimeoutMs: Number(process.env.AI_RESUME_TIMEOUT_MS || 30000),

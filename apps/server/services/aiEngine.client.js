@@ -2,8 +2,9 @@ import config from "../config/config.js";
 import AppError from "../utils/AppError.js";
 
 export class AiEngineClient {
-  constructor(baseUrl) {
+  constructor(baseUrl, internalSecret = config.internalAiSecret) {
     this.baseUrl = baseUrl ? baseUrl.replace(/\/+$/, "") : "";
+    this.internalSecret = internalSecret ? String(internalSecret).trim() : "";
   }
 
   async _post(endpointPath, payload, timeoutMs = config.aiTimeoutMs) {
@@ -11,10 +12,15 @@ export class AiEngineClient {
       throw new AppError("AI_SERVICE_URL is not configured", 500);
     }
 
+    const headers = { "Content-Type": "application/json" };
+    if (this.internalSecret) {
+      headers["X-Internal-Secret"] = this.internalSecret;
+    }
+
     try {
       const response = await fetch(`${this.baseUrl}${endpointPath}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(timeoutMs),
       });

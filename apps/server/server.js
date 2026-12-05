@@ -9,9 +9,8 @@ process.on("uncaughtException", (error) => {
 });
 
 const start = async () => {
-  await connectDb();
-  await connectRedis();
-  const server = app.listen(config.port, () => {
+  await Promise.all([connectDb(), connectRedis()]);
+  const server = app.listen(config.port, "0.0.0.0", () => {
     console.log(`Server is listening at port ${config.port}`);
   });
 
