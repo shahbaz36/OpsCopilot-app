@@ -2,7 +2,8 @@ import { Loader2 } from 'lucide-react'
 
 const VARIANT_CLASSES = {
   primary: 'bg-accent text-on-accent border border-transparent hover:bg-accent-hover',
-  secondary: 'bg-surface text-primary border border-control hover:bg-hover',
+  secondary:
+    'bg-secondary-bg text-secondary-text border border-secondary-border hover:bg-secondary-hover',
   ghost: 'bg-transparent text-secondary border border-transparent hover:bg-hover hover:text-primary',
   danger: 'bg-status-failed-bg text-status-failed-text border border-status-failed-border hover:border-status-failed-text',
 }

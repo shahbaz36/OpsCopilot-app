@@ -10,7 +10,7 @@ export function BrandMark({
       <div
         className={`${
           compact ? 'h-6 w-6' : 'h-7 w-7'
-        } rounded-md bg-accent text-on-accent flex items-center justify-center shrink-0`}
+        } rounded-md bg-brand-mark-bg border border-brand-mark-border text-brand-mark-text flex items-center justify-center shrink-0`}
         aria-hidden="true"
       >
         <svg viewBox="0 0 20 20" fill="none" className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'}>

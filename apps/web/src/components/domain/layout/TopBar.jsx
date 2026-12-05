@@ -132,7 +132,7 @@ export function TopBar() {
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="h-8 w-8 rounded-md border border-control bg-surface hover:bg-hover text-secondary hover:text-primary flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="h-8 w-8 rounded-md border border-secondary-border bg-secondary-bg hover:bg-secondary-hover text-secondary-text hover:text-primary flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           {theme === 'dark' ? (
             <Sun className="h-4 w-4" aria-hidden="true" />

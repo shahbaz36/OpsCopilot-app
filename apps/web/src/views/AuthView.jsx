@@ -218,7 +218,7 @@ export function AuthView({ mode }) {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-primary flex flex-col items-center justify-center p-4 relative">
+    <div className="min-h-screen bg-canvas [background-image:var(--auth-glow)] text-primary flex flex-col items-center justify-center p-4 relative">
       <div className="absolute top-4 right-4">
         <Button
           variant="secondary"
