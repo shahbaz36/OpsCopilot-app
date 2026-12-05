@@ -9,6 +9,8 @@
     "dev": "bun --filter './apps/*' dev",
     "dev:web": "bun --filter @opscopilot/web run dev",
     "dev:server": "bun --filter @opscopilot/server run dev",
+    "build": "bun --filter web run build",
+    "start": "bun --filter server run start",
     "test": "bun --filter \"*\" run test"
   },
   "dependencies": {

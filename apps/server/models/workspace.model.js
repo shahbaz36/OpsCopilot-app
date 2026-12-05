@@ -30,6 +30,11 @@ const workspaceSchema = new mongoose.Schema({
       default: 0.7,
     },
   },
+  ticketSequence: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
 });
 
 export const Workspace = mongoose.model("Workspace", workspaceSchema);

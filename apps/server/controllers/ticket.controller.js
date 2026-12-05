@@ -1,4 +1,5 @@
 import { Ticket } from "../models/ticket.model";
+import { Workspace } from "../models/workspace.model";
 import { aiEngineClient } from "../services/aiEngine.client";
 import AppError from "../utils/AppError";
 import catchAsync from "../utils/catchAsync";
@@ -6,16 +7,26 @@ import catchAsync from "../utils/catchAsync";
 export const createTicket = catchAsync(async (req, res, next) => {
   const { rawEmail, customerEmail, customerName } = req.body ?? {};
 
-  if (!rawEmail) {
+  if (typeof rawEmail !== "string" || !rawEmail.trim()) {
     return next(
       new AppError("All fields are required to create a ticket", 400),
     );
   }
 
-  const ticketNumber = `T-${Date.now().toString().slice(-4)}`;
+  const workspace = await Workspace.findByIdAndUpdate(
+    req.workspaceId,
+    { $inc: { ticketSequence: 1 } },
+    { new: true, select: "ticketSequence" },
+  );
+
+  if (!workspace) {
+    return next(new AppError("Workspace not found", 404));
+  }
+
+  const ticketNumber = `T-${10000 + workspace.ticketSequence}`;
 
   const payload = {
-    workspace_id: req.workspaceId,
+    workspace_id: req.workspaceId.toString(),
     ticket_id: ticketNumber,
     raw_email: rawEmail,
     customer_name: customerName || null,
@@ -90,6 +101,7 @@ export const resolveTicket = catchAsync(async (req, res, next) => {
     ticket.threadId || `thread_${req.workspaceId}_${ticket.ticketNumber}`;
 
   const resumeResult = await aiEngineClient.resumeTriage({
+    workspaceId: req.workspaceId.toString(),
     threadId,
     action: action,
     editedResponse: editedResponse || null,

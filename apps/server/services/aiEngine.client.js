@@ -1,29 +1,22 @@
 import config from "../config/config.js";
 import AppError from "../utils/AppError.js";
 
-class AiEngineClient {
+export class AiEngineClient {
   constructor(baseUrl) {
-    this.baseUrl = baseUrl;
+    this.baseUrl = baseUrl ? baseUrl.replace(/\/+$/, "") : "";
   }
 
-  async ingestDocument({ documentId, workspaceId, fileUrl, fileName }) {
-    const url = `${this.baseUrl}/internal/v1/ingest`;
-
-    const payload = {
-      documentId: documentId.toString(),
-      workspaceId: workspaceId.toString(),
-      fileUrl,
-      fileName,
-    };
+  async _post(endpointPath, payload, timeoutMs = config.aiTimeoutMs) {
+    if (!this.baseUrl) {
+      throw new AppError("AI_SERVICE_URL is not configured", 500);
+    }
 
     try {
-      const response = await fetch(url, {
+      const response = await fetch(`${this.baseUrl}${endpointPath}`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
 
       if (!response.ok) {
@@ -36,8 +29,11 @@ class AiEngineClient {
 
       return await response.json();
     } catch (error) {
-      if (error.name === "TimeoutError") {
-        throw new AppError("AI Engine request timed out after 60 seconds", 504);
+      if (error.name === "TimeoutError" || error.name === "AbortError") {
+        throw new AppError(
+          `AI Engine request timed out after ${Math.round(timeoutMs / 1000)} seconds`,
+          504,
+        );
       }
       if (error.cause?.code === "ECONNREFUSED") {
         throw new AppError(
@@ -47,68 +43,41 @@ class AiEngineClient {
       }
       throw error;
     }
+  }
+
+  async ingestDocument({ documentId, workspaceId, fileUrl, fileName }) {
+    return this._post(
+      "/internal/v1/ingest",
+      {
+        documentId: documentId.toString(),
+        workspaceId: workspaceId.toString(),
+        fileUrl,
+        fileName,
+      },
+      config.aiIngestTimeoutMs,
+    );
   }
 
   async invokeTriage(payload) {
-    try {
-      const url = `${this.baseUrl}/internal/v1/chat/triage`;
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        throw new AppError("Failed to created ticket", 500);
-      }
-
-      return await response.json();
-    } catch (error) {
-      if (error.name === "TimeoutError") {
-        throw new AppError("AI Engine request timed out after 60 seconds", 504);
-      }
-      if (error.cause?.code === "ECONNREFUSED") {
-        throw new AppError(
-          "Could not reach AI Service. Ensure FastAPI is running on port 8000.",
-          503,
-        );
-      }
-
-      throw error;
-    }
+    return this._post(
+      "/internal/v1/chat/triage",
+      payload,
+      config.aiTimeoutMs,
+    );
   }
 
-  async resumeTriage({ threadId, action, editedResponse, reviewerId }) {
-    try {
-      const url = `${this.baseUrl}/internal/v1/chat/triage/resume`;
-
-            const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          thread_id: threadId,
-          action: action,
-          edited_response: editedResponse || null,
-          reviewer_id: reviewerId || null,
-        }),
-      });
-
-      if (!response.ok) throw new AppError("Failed to resolve the ticket", 500);
-
-      return await response.json();
-    } catch (error) {
-      if (error.name === "TimeoutError") {
-        throw new AppError("AI Engine request timed out after 60 seconds", 504);
-      }
-      if (error.cause?.code === "ECONNREFUSED") {
-        throw new AppError(
-          "Could not reach AI Service. Ensure FastAPI is running on port 8000.",
-          503,
-        );
-      }
-
-      throw error;
-    }
+  async resumeTriage({ workspaceId, threadId, action, editedResponse, reviewerId }) {
+    return this._post(
+      "/internal/v1/chat/triage/resume",
+      {
+        workspace_id: workspaceId?.toString(),
+        thread_id: threadId,
+        action,
+        edited_response: editedResponse || null,
+        reviewer_id: reviewerId || null,
+      },
+      config.aiResumeTimeoutMs,
+    );
   }
 }
 
