@@ -5,12 +5,12 @@
     "apps/*",
     "packages/*"
   ],
-  "scripts": {
-    "dev": "bun --filter './apps/*' dev",
-    "dev:web": "bun --filter web run dev",
-    "dev:server": "bun --filter server run dev",
-    "build": "bun --filter web run build",
-    "start": "bun --filter server run start",
-    "test": "bun --filter \"*\" run test"
+    "scripts": {
+    "dev": "bun run --filter './apps/*' dev",
+    "dev:web": "bun run --filter web dev",
+    "dev:server": "bun run --filter server dev",
+    "build": "bun run --filter web build",
+    "start": "bun run --filter server start",
+    "test": "bun run --filter \"*\" test"
   }
 }

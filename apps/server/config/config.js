@@ -46,7 +46,7 @@ export default {
   aiIngestTimeoutMs: Number(process.env.AI_INGEST_TIMEOUT_MS || 60000),
   aiResumeTimeoutMs: Number(process.env.AI_RESUME_TIMEOUT_MS || 30000),
   clientUrl: process.env.CLIENT_URL || "",
-  trustProxy: process.env.NODE_ENV === "production" ? 1 : 0,
+  trustProxy: process.env.NODE_ENV === "production" ? 2 : 0,
   redisUrl: process.env.REDIS_URL,
   redisTTLSeconds: Number(process.env.REDIS_TOKEN_TTL || 60 * 60 * 24 * 7),
   r2: {
