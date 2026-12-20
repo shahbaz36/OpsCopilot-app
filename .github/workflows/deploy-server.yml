@@ -35,7 +35,7 @@ jobs:
       - name: Install dependencies and run server tests
         run: |
           bun install --frozen-lockfile
-          bun test apps/server/tests/production-hardening.test.js
+          bun test ./apps/server/tests/production-hardening.test.js
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
