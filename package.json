@@ -7,18 +7,10 @@
   ],
   "scripts": {
     "dev": "bun --filter './apps/*' dev",
-    "dev:web": "bun --filter @opscopilot/web run dev",
-    "dev:server": "bun --filter @opscopilot/server run dev",
+    "dev:web": "bun --filter web run dev",
+    "dev:server": "bun --filter server run dev",
     "build": "bun --filter web run build",
     "start": "bun --filter server run start",
     "test": "bun --filter \"*\" run test"
-  },
-  "dependencies": {
-    "cookie-parser": "^1.4.7",
-    "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.12.1",
-    "multer": "^2.5.0"
   }
 }
