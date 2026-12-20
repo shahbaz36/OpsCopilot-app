@@ -1,7 +1,8 @@
+import mongoose from "mongoose";
 import app from "./app.js";
 import connectDb from "./config/db.js";
 import config from "./config/config.js";
-import { connectRedis } from "./config/redis.js";
+import redis, { connectRedis } from "./config/redis.js";
 
 process.on("uncaughtException", (error) => {
   console.error("UNCAUGHT EXCEPTION. Shutting down.", error);

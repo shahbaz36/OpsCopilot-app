@@ -1,0 +1,87 @@
+name: Deploy OpsCopilot Server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/server/**"
+      - "packages/contracts/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "package.json"
+      - "bun.lock"
+      - ".bun-version"
+      - ".github/workflows/deploy-server.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: ".bun-version"
+
+      - name: Install dependencies and run server tests
+        run: |
+          bun install --frozen-lockfile
+          bun test apps/server/tests/production-hardening.test.js
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: opscopliot
+          workload_identity_provider: projects/597524069214/locations/global/workloadIdentityPools/github-pool/providers/github-oidc
+          service_account: github-deployer-sa@opscopliot.iam.gserviceaccount.com
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet
+
+      - name: Build and push server image
+        run: |
+          IMAGE="asia-south1-docker.pkg.dev/opscopliot/opscopilot/server:${{ github.sha }}"
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Deploy server to Cloud Run
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: opscopilot-server
+          region: asia-south1
+          image: asia-south1-docker.pkg.dev/opscopliot/opscopilot/server:${{ github.sha }}
+          flags: "--allow-unauthenticated --service-account=opscopilot-server-sa@opscopliot.iam.gserviceaccount.com --cpu-boost --min-instances=0 --max-instances=2 --memory=512Mi --cpu=1 --timeout=120"
+          env_vars: |-
+            NODE_ENV=production
+            MONGODB_DATABASE=opscopilot_core
+            TRUST_PROXY=2
+            AI_REQUEST_TIMEOUT_MS=60000
+            AI_INGEST_TIMEOUT_MS=90000
+            AI_RESUME_TIMEOUT_MS=45000
+            MONGODB_URI="${{ secrets.MONGODB_URI }}"
+            MONGODB_PASSWORD="${{ secrets.MONGODB_PASSWORD }}"
+            JWT_SECRET="${{ secrets.JWT_SECRET }}"
+            REDIS_URL="${{ secrets.REDIS_URL }}"
+            R2_ACCOUNT_ID="${{ secrets.R2_ACCOUNT_ID }}"
+            R2_ACCESS_KEY_ID="${{ secrets.R2_ACCESS_KEY_ID }}"
+            R2_SECRET_ACCESS_KEY="${{ secrets.R2_SECRET_ACCESS_KEY }}"
+            R2_BUCKET_NAME="${{ secrets.R2_BUCKET_NAME }}"
+            INTERNAL_API_SECRET="${{ secrets.INTERNAL_API_SECRET }}"
+            AI_SERVICE_URL="${{ secrets.AI_SERVICE_URL }}"
+            CLIENT_URL="${{ secrets.CLIENT_URL }}"
+
+      - name: Print server URL
+        run: echo "SERVER_URL=${{ steps.deploy.outputs.url }}"
